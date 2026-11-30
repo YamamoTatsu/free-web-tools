@@ -94,7 +94,7 @@ if(typeof document!=='undefined') {
         }
         results.append(card);
       }
-      if(typeof window!=='undefined'&&window.kurashiTrack) window.kurashiTrack('diagnosis_complete',{candidates:rows.filter(r=>r.candidate).map(r=>r.id),candidate_count:rows.filter(r=>r.candidate).length});
+      if(typeof window!=='undefined'&&window.kurashiTrack) window.kurashiTrack('diagnosis_complete',{candidates:rows.filter(r=>r.candidate&&!r.needsSupportCheck).map(r=>r.id),candidate_count:count});
     } catch(error) { status.textContent=error.message; }
     // Keep the outcome visible beneath the long form on narrow screens.
     status.scrollIntoView({block:'start'});

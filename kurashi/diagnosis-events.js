@@ -12,6 +12,12 @@
 */
 var KURASHI_MEASUREMENT_ID = 'G-QYQK8W9875';
 var KURASHI_EVENT_NAMES = ['diagnosis_start', 'diagnosis_complete', 'comparison_click', 'affiliate_click'];
+var KURASHI_COMPARISON_PATHS = ['/entry/2026/11/05/160657', '/entry/smartwagon-f2540-f2545'];
+
+function kurashiIsComparison(href) {
+  var url = new URL(href);
+  return url.origin === 'https://kurashi-sunpo.hatenablog.com' && KURASHI_COMPARISON_PATHS.includes(url.pathname);
+}
 
 function kurashiSanitizeParams(input) {
   var clean = {};
@@ -48,13 +54,15 @@ function kurashiCreateTracker(send, pageId) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { sanitizeParams: kurashiSanitizeParams, createTracker: kurashiCreateTracker, EVENT_NAMES: KURASHI_EVENT_NAMES, MEASUREMENT_ID: KURASHI_MEASUREMENT_ID };
+  module.exports = { sanitizeParams: kurashiSanitizeParams, createTracker: kurashiCreateTracker, isComparison: kurashiIsComparison, EVENT_NAMES: KURASHI_EVENT_NAMES, MEASUREMENT_ID: KURASHI_MEASUREMENT_ID };
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   (function () {
+    if (window.location.hostname !== 'yamamotatsu.github.io') return;
     if (new URLSearchParams(window.location.search).has('internal_preview')) return;
     if (window.navigator && window.navigator.doNotTrack === '1') return;
+    if (window.kurashiTrack) return;
     var pageId = window.location.pathname.indexOf('smartwagon-fit') !== -1 ? 'smartwagon_fit' : 'rack_fit';
     window.dataLayer = window.dataLayer || [];
     if (typeof window.gtag !== 'function') {
@@ -67,18 +75,22 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     window.gtag('js', new Date());
     window.gtag('config', KURASHI_MEASUREMENT_ID);
     var tracker = kurashiCreateTracker(function (name, params) { window.gtag('event', name, params); }, pageId);
-    window.kurashiTrack = tracker.track;
+    window.kurashiTrack = function (name, params) {
+      return name === 'diagnosis_complete' && tracker.track(name, params);
+    };
 
     var form = document.getElementById('fit-form');
     if (form) {
       var start = function () { tracker.track('diagnosis_start', {}); };
       form.addEventListener('input', start);
-      form.addEventListener('submit', start);
+      form.addEventListener('change', start);
+      form.addEventListener('submit', start, true);
     }
     var example = document.getElementById('example');
-    if (example) example.addEventListener('click', function () { tracker.markExampleUsed(); tracker.track('diagnosis_start', {}); });
+    if (example) example.addEventListener('click', function () { tracker.markExampleUsed(); tracker.track('diagnosis_start', {}); }, true);
 
     document.addEventListener('click', function (event) {
+      if (!event.isTrusted || event.defaultPrevented) return;
       var node = event.target;
       var anchor = node && node.closest ? node.closest('a') : null;
       if (!anchor || !anchor.href) return;
@@ -86,7 +98,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         tracker.track('affiliate_click', { product: anchor.dataset.affiliateProduct, placement: 'result_card' });
         return;
       }
-      if (anchor.href.indexOf('kurashi-sunpo.hatenablog.com/entry/') !== -1) {
+      if (kurashiIsComparison(anchor.href)) {
         var params = { placement: (anchor.dataset && anchor.dataset.trackPlacement) || 'page_link' };
         if (anchor.dataset && anchor.dataset.comparisonProduct) params.product = anchor.dataset.comparisonProduct;
         tracker.track('comparison_click', params);
