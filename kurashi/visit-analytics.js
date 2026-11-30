@@ -6,6 +6,7 @@
 (function () {
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (window.location.hostname !== "yamamotatsu.github.io") return;
   if (new URLSearchParams(window.location.search).has("internal_preview")) return;
   var script = document.createElement("script");
   script.src = "https://tracker.metricool.com/resources/be.js";
