@@ -16,13 +16,27 @@ function render(values){
 }
 const card=(r,id)=>r.results.children.find(el=>el.dataset.product===id);
 const purchases=el=>el.children.filter(c=>c.className==='affiliate-action');
-test('HB-6049 renders the verified affiliate destination, disclosure and safe link attributes',()=>{
+test('HB-6049 offers both retailers via the comparison article before the manufacturer ad',()=>{
   const r=render({depth:31,height:35});
-  const links=purchases(card(r,'hb6049'));
+  const hb=card(r,'hb6049');
+  const [comparison, direct]=hb.children.filter(el=>el.href);
+  const destination=new URL(comparison.href);
+  assert.equal(destination.origin,'https://kurashi-sunpo.hatenablog.com');
+  assert.equal(destination.pathname,'/entry/2026/11/05/160657');
+  assert.equal(destination.hash,'#hb6049-shops');
+  assert.equal(destination.searchParams.get('utm_source'),'rack_fit_tool');
+  assert.equal(destination.searchParams.get('utm_content'),'diagnosis_hb6049');
+  assert.equal(comparison.dataset.comparisonProduct,'hb6049');
+  assert.equal(comparison.dataset.trackPlacement,'result_card');
+  assert.match(comparison.textContent,/通常販売店.*メーカー公式店/);
+  const links=purchases(hb);
+  assert.equal(direct,links[0]);
+  assert.equal(direct.dataset.affiliateProduct,'hb6049');
   assert.equal(links.length,1);assert.equal(links[0].href,'https://a.r10.to/hgsC5B');
   assert.equal(links[0].target,'_blank');assert.equal(links[0].rel,'nofollow sponsored noopener noreferrer');
-  assert.match(links[0].textContent,/楽天.*PR/);
+  assert.match(links[0].textContent,/楽天.*公式店.*販売期間.*PR/);
   assert.match(links[0].attributes['aria-label'],/HB-6049.*PR/);
+  assert.ok(hb.children.some(el=>el.className==='small affiliate-note'&&el.textContent.includes('広告リンク')));
   assert.equal(purchases(card(r,'nitori')).length,0);assert.equal(purchases(card(r,'ssrex')).length,0);
 });
 test('Kurane stays comparable but its unavailable Rakuten listing never renders a purchase link',()=>{

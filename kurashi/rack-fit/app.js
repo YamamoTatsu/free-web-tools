@@ -7,7 +7,10 @@ const PRODUCTS = Object.freeze([
 // Owner-supplied URL checked on 2026-11-23. Do not add an unverified product URL.
 // Kurane's former Rakuten listing is unavailable; retain the comparison route only.
 const AFFILIATE_LINKS = Object.freeze({
-  hb6049: 'https://a.r10.to/hgsC5B'
+  hb6049: {
+    href: 'https://a.r10.to/hgsC5B',
+    label: '楽天のメーカー公式店で販売期間・価格を確認（PR）'
+  }
 });
 function evaluate(input) {
   const keys=['width','depth','height','opening'];
@@ -49,23 +52,6 @@ if(typeof document!=='undefined') {
         const spec=document.createElement('p');spec.textContent='幅'+row.min+'〜'+row.max+' × 奥行'+row.depth+' × 高さ'+row.height+'cm';card.append(spec);
         const ul=document.createElement('ul');for(const text of [...row.reasons,...row.notes]){const li=document.createElement('li');li.textContent=text;ul.append(li);}card.append(ul);
         if(row.candidate) {
-          // Show a shop link only for a dimensional candidate with support checks cleared.
-          // An unchecked wall-fixing condition is not a purchase-ready recommendation.
-          if(!row.needsSupportCheck && AFFILIATE_LINKS[row.id]) {
-            const affiliate=document.createElement('a');
-            affiliate.href=AFFILIATE_LINKS[row.id];
-            affiliate.target='_blank';
-            affiliate.rel='nofollow sponsored noopener noreferrer';
-            affiliate.className='affiliate-action';
-            affiliate.dataset.affiliateProduct=row.id;
-            affiliate.textContent='楽天で価格・在庫を確認（PR）';
-            affiliate.setAttribute('aria-label',row.name+'：楽天市場で価格・在庫を確認（PR）');
-            card.append(affiliate);
-            const disclosure=document.createElement('p');
-            disclosure.className='small affiliate-note';
-            disclosure.textContent='広告リンクです。寸法が一致しても設置できる保証はありません。配管・扉・支持条件を購入前に確認してください。';
-            card.append(disclosure);
-          }
           if(!row.needsSupportCheck && row.id==='nitori') {
             const unavailable=document.createElement('p');
             unavailable.className='small';
@@ -85,11 +71,32 @@ if(typeof document!=='undefined') {
             // Preserve the comparison URL; identify which eligible product led to the visit.
             const articleUrl=new URL(comparison.href);
             articleUrl.searchParams.set('utm_content','diagnosis_'+row.id);
+            if(row.id==='hb6049') {
+              articleUrl.hash='hb6049-shops';
+              link.textContent='HB-6049の通常販売店とメーカー公式店を比較';
+            } else {
+              link.textContent=row.name+(row.needsSupportCheck?'の両側壁付け条件を先に確認':'の設置条件を比較記事で確認');
+            }
             link.href=articleUrl.toString();
             link.dataset.comparisonProduct=row.id;
             link.dataset.trackPlacement='result_card';
-            link.textContent=row.name+(row.needsSupportCheck?'の両側壁付け条件を先に確認':'の設置条件を比較記事で確認');
             card.append(link);
+          }
+          const shop=AFFILIATE_LINKS[row.id];
+          if(!row.needsSupportCheck && shop) {
+            const affiliate=document.createElement('a');
+            affiliate.href=shop.href;
+            affiliate.target='_blank';
+            affiliate.rel='nofollow sponsored noopener noreferrer';
+            affiliate.className='affiliate-action';
+            affiliate.dataset.affiliateProduct=row.id;
+            affiliate.textContent=shop.label;
+            affiliate.setAttribute('aria-label',row.name+'：'+shop.label);
+            card.append(affiliate);
+            const disclosure=document.createElement('p');
+            disclosure.className='small affiliate-note';
+            disclosure.textContent='広告リンクです。寸法が一致しても設置できる保証はありません。配管・扉・支持条件を購入前に確認してください。';
+            card.append(disclosure);
           }
         }
         results.append(card);
