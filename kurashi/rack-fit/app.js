@@ -48,11 +48,11 @@ if(typeof document!=='undefined') {
       for(const row of rows.slice().sort((a,b)=>order(b)-order(a))) {
         const card=document.createElement('article');card.className='result '+(row.needsSupportCheck?'confirmation':row.candidate?'candidate':'excluded');card.dataset.product=row.id;card.dataset.candidate=String(row.candidate);card.dataset.supportCheck=String(row.needsSupportCheck);
         const badge=document.createElement('p');badge.className='badge';badge.textContent=row.needsSupportCheck?'寸法は範囲内・両側壁付けの確認待ち':row.candidate?'寸法上の一次候補':'今回の前提では候補外';card.append(badge);
-        const title=document.createElement('h3');title.textContent=row.name;card.append(title);
+        const title=document.createElement('h3');title.textContent=row.id==='nitori' ? row.name+'（販売終了・寸法参考）' : row.name;card.append(title);
         const spec=document.createElement('p');spec.textContent='幅'+row.min+'〜'+row.max+' × 奥行'+row.depth+' × 高さ'+row.height+'cm';card.append(spec);
         const ul=document.createElement('ul');for(const text of [...row.reasons,...row.notes]){const li=document.createElement('li');li.textContent=text;ul.append(li);}card.append(ul);
         if(row.candidate) {
-          if(!row.needsSupportCheck && row.id==='nitori') {
+          if(row.id==='nitori') {
             const unavailable=document.createElement('p');
             unavailable.className='small';
             unavailable.textContent='クラネ8511551は2026年11月25日時点で公式販売ページに「販売終了」と表示されています。購入リンクは停止しています。代替品の適合はこの診断では判定できません。';
@@ -74,8 +74,10 @@ if(typeof document!=='undefined') {
             if(row.id==='hb6049') {
               articleUrl.hash='hb6049-shops';
               link.textContent='HB-6049の通常販売店とメーカー公式店を比較';
+            } else if(row.id==='nitori') {
+              link.textContent='販売終了のクラネと他のラックの設置条件を比較';
             } else {
-              link.textContent=row.name+(row.needsSupportCheck?'の両側壁付け条件を先に確認':'の設置条件を比較記事で確認');
+              link.textContent=row.name+'の設置条件を比較記事で確認';
             }
             link.href=articleUrl.toString();
             link.dataset.comparisonProduct=row.id;
